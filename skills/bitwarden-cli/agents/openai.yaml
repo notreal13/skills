@@ -1,4 +1,4 @@
 interface:
   display_name: "Bitwarden CLI"
   short_description: "Безопасная работа с локальным хранилищем Bitwarden"
-  default_prompt: "Используй $bitwarden-cli, чтобы безопасно применить один указанный секрет Bitwarden без его вывода в чат."
+  default_prompt: "Используй $bitwarden-cli, чтобы безопасно применять нужные секреты Bitwarden без их вывода в чат и переиспользовать одну временную сессию для связанных действий."
