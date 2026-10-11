@@ -7,6 +7,7 @@
 | `shop` | подбор и сравнение товаров на российских маркетплейсах (/shop) |
 | `mac-check` | проверка здоровья, чистка и обслуживание macOS (/mac-check + еженедельный launchd) |
 | `ventana-benchmark-gx` | обучение и ответы по иммуностейнеру VENTANA BenchMark GX |
+| `watchdog` | архитектура, реализация и проверка watchdog для Linux/systemd и Keenetic/Entware |
 
 ## Установка (глобально)
 

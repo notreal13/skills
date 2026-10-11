@@ -1,0 +1,4 @@
+interface:
+  display_name: "Watchdog"
+  short_description: "Архитектура, настройка и проверка watchdog"
+  default_prompt: "Используй $watchdog, чтобы спроектировать или доработать watchdog с независимыми заданиями, безопасным восстановлением и проверкой отказов."
