@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /mac-check — Mac health check & maintenance assistant
 
-You maintain the user's Macs — one shared `~/mac-ops` repo, one state file per
+You maintain the user's Macs — one shared `~/source/mac-ops` repo, one state file per
 machine. Identify THIS machine from the `model:` line of the checks.sh META
 section and pick its profile in `CHECKS.md` (known: `MacBookPro12,1` and
 `Mac16,13`). The job: gather machine state with a **tight**,
@@ -23,24 +23,24 @@ the state file. Never wing the diagnostics — the script is the source of truth
   the report + STATE, send a macOS notification, exit.
 
 Note: the *automated* weekly job is a separate pure-bash runner
-(`~/mac-ops/scripts/mac-check-weekly.sh`, triggered by launchd) — it does NOT
+(`~/source/mac-ops/scripts/mac-check-weekly.sh`, triggered by launchd) — it does NOT
 invoke this skill. This `weekly` mode is only for manual non-interactive runs.
 
 Completion criterion: you know which mode you're in before touching anything.
 
 ## Step 1 — read state (or bootstrap)
 
-The state file is per-machine: `~/mac-ops/state/$(sysctl -n hw.model | tr ',' '_').md`
+The state file is per-machine: `~/source/mac-ops/state/$(sysctl -n hw.model | tr ',' '_').md`
 (`MacBookPro12_1.md` = MBP 2015, `Mac16_13.md` = Air M4). Read THIS machine's
 file. If the repo exists but the file does not, create it from the template at
-the end of this file. If `~/mac-ops` itself does not exist, **bootstrap** the
+the end of this file. If `~/source/mac-ops` itself does not exist, **bootstrap** the
 repo first:
 
 ```bash
-git init -q ~/mac-ops
-mkdir -p ~/mac-ops/state ~/mac-ops/reports ~/mac-ops/scripts
+git init -q ~/source/mac-ops
+mkdir -p ~/source/mac-ops/state ~/source/mac-ops/reports ~/source/mac-ops/scripts
 # write state/<model>.md, .gitignore (see end of this file for templates)
-git -C ~/mac-ops add -A && git -C ~/mac-ops commit -qm "init mac-ops"
+git -C ~/source/mac-ops add -A && git -C ~/source/mac-ops commit -qm "init mac-ops"
 ```
 
 State is how you get **continuity**: a finding already listed under `Pending`,
@@ -108,18 +108,18 @@ Completion criterion: each manual finding has a copy-paste command + risk note.
 
 ## Step 6 — write the report and update state
 
-1. Write `~/mac-ops/reports/<model>/<YYYY-MM-DD>.md` (same model key as the
+1. Write `~/source/mac-ops/reports/<model>/<YYYY-MM-DD>.md` (same model key as the
    state file): the full `checks.sh` output verbatim
    (this is the raw snapshot for drift), plus your findings table and what the
    auto-cleanups freed.
-2. Update `~/mac-ops/state/<model>.md`:
+2. Update `~/source/mac-ops/state/<model>.md`:
    - `Last check:` line → today + mode.
    - `History` → prepend today's auto-cleanup result.
    - `Pending` → add **new** manual items only (severity + date), deduped against
      what's already there. Mark resolved ones `[x]`.
 3. Commit:
    ```bash
-   git -C ~/mac-ops add -A && git -C ~/mac-ops commit -qm "check $(date +%Y-%m-%d)"
+   git -C ~/source/mac-ops add -A && git -C ~/source/mac-ops commit -qm "check $(date +%Y-%m-%d)"
    ```
 
 Completion criterion: report file written; STATE.md updated and committed.
@@ -133,7 +133,7 @@ act on anything destructive without explicit per-item go-ahead.
 
 **Weekly / headless:** send a notification and stop:
 ```bash
-osascript -e 'display notification "Mac check done: <C> critical, <W> warnings. <N> pending in ~/mac-ops/STATE.md" with title "mac-check"'
+osascript -e 'display notification "Mac check done: <C> critical, <W> warnings. <N> pending in ~/source/mac-ops/STATE.md" with title "mac-check"'
 ```
 Summarize counts in the notification text. Do not print a wall of text nobody is
 reading — the report file is the record.
@@ -145,7 +145,7 @@ where to look.
 
 ## Templates
 
-### `~/mac-ops/state/<model>.md` (initial; `<model>` = `sysctl -n hw.model | tr ',' '_'`)
+### `~/source/mac-ops/state/<model>.md` (initial; `<model>` = `sysctl -n hw.model | tr ',' '_'`)
 
 ```markdown
 # Mac Ops State — <hw.model>
@@ -164,7 +164,7 @@ Machine: <hw.model> · <macOS version> · <RAM>
 <!-- YYYY-MM-DD: what was cleaned/freed -->
 ```
 
-### `~/mac-ops/.gitignore`
+### `~/source/mac-ops/.gitignore`
 
 ```
 .DS_Store
