@@ -11,7 +11,7 @@ CASE_PATH = Path(__file__).parent / "cases" / "iphone_new_reliable.json"
 
 @unittest.skipUnless(
     os.environ.get("SHOP_LIVE_EVAL") == "1",
-    "set SHOP_LIVE_EVAL=1 to run the live Codex and web-search eval",
+    "set SHOP_LIVE_EVAL=1 to run the live Kimi and web-search eval",
 )
 class ShopIPhoneLiveEval(unittest.TestCase):
     def test_recommends_only_new_iphone_from_reliable_seller(self) -> None:
