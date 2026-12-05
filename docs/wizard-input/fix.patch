@@ -1,0 +1,106 @@
+diff --git a/SKILL.md b/SKILL.md
+index c4294ad..ca0bff0 100644
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -38,7 +38,8 @@ Hold the bar the template sets: open the URL before asking for its value, use `a
+
+ ### 4. Verify and hand off
+
+-- `bash -n <script>`; run `shellcheck` if available.
++- Run `bash -n <script>` and the [template regression check](test-template.sh) with Bash. Run `shellcheck` if available.
++- Exercise any custom input parsing with a fictional value before handing the wizard to the user. Verify that the value reaches its intended destination without printing it.
+ - `chmod +x <script>`.
+ - Don't run it end-to-end yourself: it opens browsers and blocks on human input. Trace it statically instead: every value from step 1 is captured and lands where step 1 said, and every `set_secret` name exactly matches a `secrets.*` reference in CI.
+ - Tell the user how to run it. If it's a repeatable setup path, commit it and link it from the README so the next person runs the script instead of asking an AI.
+diff --git a/template.sh b/template.sh
+index 081ed3d..6ed4dfb 100644
+--- a/template.sh
++++ b/template.sh
+@@ -107,31 +107,39 @@ _existing() {
+ # a default on re-runs (Enter keeps it). Visible input (non-secret), edited
+ # with Readline. Fails at EOF with no input.
+ ask() {
+-  local key="$1" prompt="$2" current input s=$'\001' e=$'\002' p rc=0
+-  current=$(_existing "$key" || true)
++  local _wizard_key="$1" _wizard_prompt="$2" _wizard_current _wizard_input _wizard_s=$'\001' _wizard_e=$'\002' _wizard_p _wizard_rc=0
++  if [[ ! "$_wizard_key" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ || "$_wizard_key" == _wizard_* ]]; then
++    warn "Use a shell variable outside the _wizard_ namespace."
++    return 2
++  fi
++  _wizard_current=$(_existing "$_wizard_key" || true)
+   # Readline needs the colour codes wrapped in \001..\002 to place the cursor.
+-  p="  $s$BOLD$e$prompt$s$RESET$e "
+-  [[ -n "$current" ]] && p+="$s$DIM$e[Enter keeps current]$s$RESET$e "
+-  read -e -r -p "$p" input || rc=1
+-  if (( rc )) && [[ -z "$input" ]]; then return 1; fi
+-  [[ -z "$input" && -n "$current" ]] && input="$current"
+-  printf -v "$key" '%s' "$input"
++  _wizard_p="  ${_wizard_s}${BOLD}${_wizard_e}${_wizard_prompt}${_wizard_s}${RESET}${_wizard_e} "
++  [[ -n "$_wizard_current" ]] && _wizard_p+="${_wizard_s}${DIM}${_wizard_e}[Enter keeps current]${_wizard_s}${RESET}${_wizard_e} "
++  read -e -r -p "$_wizard_p" _wizard_input || _wizard_rc=1
++  if (( _wizard_rc )) && [[ -z "$_wizard_input" ]]; then return 1; fi
++  [[ -z "$_wizard_input" && -n "$_wizard_current" ]] && _wizard_input="$_wizard_current"
++  printf -v "$_wizard_key" '%s' "$_wizard_input"
+ }
+
+ # ask_secret KEY "Prompt" is like ask, but input is hidden.
+ ask_secret() {
+-  local key="$1" prompt="$2" current input rc=0
+-  current=$(_existing "$key" || true)
+-  if [[ -n "$current" ]]; then
+-    printf '  %s%s%s %s[Enter keeps current]%s ' "$BOLD" "$prompt" "$RESET" "$DIM" "$RESET"
++  local _wizard_key="$1" _wizard_prompt="$2" _wizard_current _wizard_input _wizard_rc=0
++  if [[ ! "$_wizard_key" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ || "$_wizard_key" == _wizard_* ]]; then
++    warn "Use a shell variable outside the _wizard_ namespace."
++    return 2
++  fi
++  _wizard_current=$(_existing "$_wizard_key" || true)
++  if [[ -n "$_wizard_current" ]]; then
++    printf '  %s%s%s %s[Enter keeps current]%s ' "$BOLD" "$_wizard_prompt" "$RESET" "$DIM" "$RESET"
+   else
+-    printf '  %s%s%s ' "$BOLD" "$prompt" "$RESET"
++    printf '  %s%s%s ' "$BOLD" "$_wizard_prompt" "$RESET"
+   fi
+-  read -rs input || rc=1
++  read -rs _wizard_input || _wizard_rc=1
+   printf '\n'
+-  if (( rc )) && [[ -z "$input" ]]; then return 1; fi
+-  [[ -z "$input" && -n "$current" ]] && input="$current"
+-  printf -v "$key" '%s' "$input"
++  if (( _wizard_rc )) && [[ -z "$_wizard_input" ]]; then return 1; fi
++  [[ -z "$_wizard_input" && -n "$_wizard_current" ]] && _wizard_input="$_wizard_current"
++  printf -v "$_wizard_key" '%s' "$_wizard_input"
+ }
+
+ # write_env KEY VALUE upserts KEY='VALUE' into ENV_FILE (replaces any existing
+diff --git a/test-template.sh b/test-template.sh
+new file mode 100644
+index 0000000..3f78b3f
+--- /dev/null
++++ b/test-template.sh
+@@ -0,0 +1,25 @@
++#!/usr/bin/env bash
++set -euo pipefail
++
++skill_dir=$(cd "$(dirname "$0")" && pwd)
++test_dir=$(mktemp -d "${TMPDIR:-/tmp}/wizard-test.XXXXXXXX")
++trap 'rm -r -- "$test_dir"' EXIT
++sed '/^run_wizard() {/,$d' "$skill_dir/template.sh" > "$test_dir/library.sh"
++source "$test_dir/library.sh"
++ENV_FILE="$test_dir/.env"
++
++verify_input() {
++  local input="" key=""
++  ask_secret input 'Enter synthetic secret' <<< 'fixture-secret' >/dev/null
++  [[ "$input" == fixture-secret ]]
++  ask key 'Enter synthetic value' <<< 'fixture-value' >/dev/null
++  [[ "$key" == fixture-value ]]
++  printf '%s\n' "input='fixture-default'" > "$ENV_FILE"
++  ask_secret input 'Keep synthetic default' <<< '' >/dev/null
++  [[ "$input" == fixture-default ]]
++  if ask_secret _wizard_input 'Reject reserved name' <<< 'fixture-secret' >/dev/null; then
++    return 1
++  fi
++}
++verify_input
++printf '%s\n' 'Wizard input regression check passed.'
