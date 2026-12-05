@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Shop skill through Kimi Code CLI
+prompts:
+  - '{{request}}'
+providers:
+  - id: file://promptfoo_provider.py
+    label: Kimi + shop
+    config:
+      workers: 1
+      timeout: 900000
+tests:
+  - path: file://promptfoo_tests.py:generate_tests
+    config:
+      cases:
+        - iphone_new_reliable.json
+evaluateOptions:
+  maxConcurrency: 1

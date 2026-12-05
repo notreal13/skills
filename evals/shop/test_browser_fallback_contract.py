@@ -59,6 +59,12 @@ class ShopBrowserFallbackContract(unittest.TestCase):
         self.assertIn("только в ограничениях поиска", self.skill)
         self.assertIn("наличие и регион либо написать «не подтверждено»", self.skill)
 
+    def test_seller_reliability_requires_verifiable_evidence(self) -> None:
+        self.assertIn("конкретные проверяемые основания", self.skill)
+        self.assertIn("со ссылками", self.skill)
+        self.assertIn("надёжность продавца не оценена", self.skill)
+        self.assertIn("Известность, сетевой формат и специализация", self.skill)
+
 
 if __name__ == "__main__":
     unittest.main()
